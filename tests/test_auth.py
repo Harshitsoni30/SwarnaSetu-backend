@@ -259,39 +259,3 @@ def test_auth_routes_are_public_and_use_the_error_format() -> None:
     assert logged_in.status_code == 200
 
 
-def test_login_with_otp_uses_the_sent_code() -> None:
-    service, _users, _codes, sender = make_service()
-    service.register("a@example.com", "+15550101000", PASSWORD)
-
-    service.request_login_otp("+1 555 010 1000")
-
-    assert isinstance(sender, RecordingSender)
-    code = _code(sender.texts[0][1])
-    pair = service.login_with_otp("15550101000", code)
-    assert pair.access_token
-    with pytest.raises(AuthError) as reused:
-        service.login_with_otp("+15550101000", code)
-    assert reused.value.code == "invalid_otp"
-
-
-def test_login_otp_is_not_shown_when_email_fails() -> None:
-    service, _users, _codes, _sender = make_service(sender=FailingSender())
-    service.register("a@example.com", None, PASSWORD)
-
-    with pytest.raises(AuthError) as failed:
-        service.request_login_otp("a@example.com")
-
-    assert failed.value.message == "This account has no phone number for a login code."
-    assert service.request_login_otp("missing@example.com") is None
-
-
-def test_password_reset_code_cannot_be_used_to_log_in() -> None:
-    service, _users, _codes, sender = make_service()
-    service.register("a@example.com", None, PASSWORD)
-    service.forgot_password("a@example.com")
-    assert isinstance(sender, RecordingSender)
-
-    with pytest.raises(AuthError) as caught:
-        service.login_with_otp("a@example.com", _code(sender.emails[-1][1]))
-
-    assert caught.value.code == "invalid_otp"

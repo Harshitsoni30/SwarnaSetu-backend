@@ -23,7 +23,6 @@ logger = logging.getLogger(__name__)
 
 INVALID_LOGIN = "The email, phone, or password is incorrect."
 FORGOT_MESSAGE = "If an account exists, a reset code has been sent."
-LOGIN_OTP_MESSAGE = "If an account exists, a login code has been sent."
 OTP_TTL = timedelta(minutes=10)
 
 
@@ -93,39 +92,6 @@ class AuthService:
             raise AuthError("invalid_credentials", INVALID_LOGIN, 401)
         if not verify_password(password, user.password_hash):
             raise AuthError("invalid_credentials", INVALID_LOGIN, 401)
-        return issue_pair(self.secret, user.id, self.clock.now())
-
-    def request_login_otp(self, identifier: str) -> None:
-        user = self._find_optional(identifier)
-        if user is None:
-            return
-        if user.phone is None:
-            raise AuthError(
-                "delivery_failed",
-                "This account has no phone number for a login code.",
-                400,
-            )
-        code = f"{secrets.randbelow(1_000_000):06d}"
-        now = self.clock.now()
-        message = f"Your SwarnaSetu login code is {code}. It expires in 10 minutes."
-        self.codes.add(user.id, _hash_login_otp(self.secret, code), now + OTP_TTL, now, purpose="login")
-        try:
-            self.sender.send_sms(user.phone, message)
-        except DeliveryError as exc:
-            raise AuthError(
-                "delivery_failed",
-                exc.detail or "The login code could not be sent by text message.",
-                503,
-            ) from exc
-
-    def login_with_otp(self, identifier: str, otp: str) -> TokenPair:
-        user = self._find_optional(identifier)
-        now = self.clock.now()
-        code = None if user is None else self.codes.latest_active(user.id, now, purpose="login")
-        expected = _hash_login_otp(self.secret, otp.strip())
-        if user is None or code is None or not hmac.compare_digest(code.code_hash, expected):
-            raise AuthError("invalid_otp", "The code is invalid or expired.", 401)
-        self.codes.mark_used(code.id, now)
         return issue_pair(self.secret, user.id, self.clock.now())
 
     def refresh(self, refresh_token: str) -> TokenPair:
@@ -264,13 +230,6 @@ def _clean_name(name: str | None) -> str | None:
     if not cleaned or len(cleaned) > 120:
         raise AuthError("invalid_name", "Enter your name.", 422)
     return cleaned
-
-
-def _hash_login_otp(secret: str, code: str) -> str:
-    import hashlib
-
-    digest = hmac.new(secret.encode(), f"login:{code}".encode(), hashlib.sha256)
-    return digest.hexdigest()
 
 
 def _hash_otp(secret: str, code: str) -> str:
