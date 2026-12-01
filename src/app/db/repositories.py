@@ -59,6 +59,21 @@ class SqlAlchemyUserRepository:
             row.google_sub = google_sub
             session.commit()
 
+    def get_city(self, user_id: str) -> str | None:
+        with self._session_factory() as session:
+            row = session.get(UserRow, user_id)
+            if row is None:
+                return None
+            return row.preferred_city
+
+    def set_city(self, user_id: str, city: str) -> None:
+        with self._session_factory() as session:
+            row = session.get(UserRow, user_id)
+            if row is None:
+                raise AuthError("invalid_credentials", "The account was not found.", 401)
+            row.preferred_city = city
+            session.commit()
+
     def _one(self, criterion: ColumnElement[bool]) -> UserRecord | None:
         with self._session_factory() as session:
             row = session.scalar(select(UserRow).where(criterion))

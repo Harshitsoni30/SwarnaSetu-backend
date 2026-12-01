@@ -22,6 +22,13 @@ class Settings(BaseSettings):
     sms_api_token: str = Field(default="", validation_alias="APP_SMS_API_TOKEN")
     sms_template_id: str = Field(default="", validation_alias="APP_SMS_TEMPLATE_ID")
     google_client_ids: str = Field(default="", validation_alias="APP_GOOGLE_CLIENT_IDS")
+    nebula_api_key: str = Field(default="", validation_alias="APP_NEBULA_API_KEY")
+    ibja_access_token: str = Field(default="", validation_alias="APP_IBJA_ACCESS_TOKEN")
+    mcx_api_key: str = Field(default="", validation_alias="APP_MCX_API_KEY")
+    metals_api_key: str = Field(default="", validation_alias="APP_METALS_API_KEY")
+    exchange_rate_api_key: str = Field(default="", validation_alias="APP_EXCHANGE_RATE_API_KEY")
+    market_default_city: str = Field(default="Indore", validation_alias="APP_MARKET_DEFAULT_CITY")
+    market_refresh_token: str = Field(default="", validation_alias="APP_MARKET_REFRESH_TOKEN")
 
     model_config = SettingsConfigDict(
         env_file=".env",

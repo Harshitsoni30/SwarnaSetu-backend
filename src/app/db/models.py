@@ -1,6 +1,17 @@
 from datetime import datetime
+from decimal import Decimal
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, String, UniqueConstraint
+from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Index,
+    Numeric,
+    String,
+    Text,
+    UniqueConstraint,
+)
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -26,7 +37,36 @@ class UserRow(Base):
     password_hash: Mapped[str | None] = mapped_column(String(256), nullable=True)
     google_sub: Mapped[str | None] = mapped_column(String(255), nullable=True)
     name: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    preferred_city: Mapped[str | None] = mapped_column(String(32), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+class MarketRateRow(Base):
+    __tablename__ = "market_rates"
+    __table_args__ = (
+        Index(
+            "ix_market_rates_lookup",
+            "city",
+            "metal",
+            "purity",
+            "market_type",
+            "source_timestamp",
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    metal: Mapped[str] = mapped_column(String(16), nullable=False)
+    purity: Mapped[str] = mapped_column(String(16), nullable=False)
+    market_type: Mapped[str] = mapped_column(String(32), nullable=False)
+    city: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    price: Mapped[Decimal] = mapped_column(Numeric(18, 4), nullable=False)
+    currency: Mapped[str] = mapped_column(String(8), nullable=False)
+    unit: Mapped[str] = mapped_column(String(16), nullable=False)
+    source: Mapped[str] = mapped_column(String(32), nullable=False)
+    source_timestamp: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    stale: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    details: Mapped[str] = mapped_column("metadata", Text, nullable=False)
 
 
 class PasswordResetCodeRow(Base):
